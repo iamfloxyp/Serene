@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>Serene — Exceptional Mood & Affirmations</title>
 
+<!-- Favicon -->
 <link rel="icon" type="image/svg+xml"
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' rx='12' fill='%237ad9c4'/%3E%3Ctext x='50%25' y='56%25' font-size='38' text-anchor='middle'%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
-<link rel="manifest" href="manifest.v2.webmanifest?v=2">
+
+<!-- Manifest (points to real PNG icons you added) -->
+<link rel="manifest" href="manifest.v2.webmanifest?v=3">
 <meta name="theme-color" content="#0b1220" />
 
-<!-- Tailwind -->
+<!-- Tailwind (CDN) -->
 <script src="https://cdn.tailwindcss.com"></script>
 <script>
 tailwind.config = {
@@ -28,7 +31,7 @@ tailwind.config = {
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 
-<!-- Chart.js + GSAP (load before our script) -->
+<!-- Chart.js + GSAP -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
 
@@ -56,6 +59,13 @@ tailwind.config = {
   .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
   .grid-cards { display:grid; grid-template-columns: 1.15fr .85fr; gap:18px }
   @media (max-width: 900px){ .grid-cards{ grid-template-columns: 1fr } }
+
+  /* chat bubbles (new) */
+  .chat-msg{display:flex;gap:.5rem;align-items:flex-start}
+  .chat-me{justify-content:flex-end}
+  .chat-bubble{max-width:75%;padding:.5rem .75rem;border-radius:12px}
+  .chat-b-me{background:rgba(122,217,196,.22);border:1px solid rgba(122,217,196,.45)}
+  .chat-b-bot{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18)}
 </style>
 </head>
 <body class="min-h-screen text-white/90">
@@ -63,9 +73,9 @@ tailwind.config = {
 <!-- NAV (sticky + mobile menu) -->
 <nav class="sticky top-0 z-40 mx-auto max-w-6xl px-4 pt-4">
   <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between">
-    <div class="flex items-center gap-3">
-      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-mint to-teal-500 grid place-items-center drop-shadow-glow">🌱</div>
-      <span class="title font-semibold tracking-wide">Serene</span>
+    <div class="flex items-center ">
+      <div class="w-12 h-12 rounded-xl  grid place-items-center drop-shadow-glow text-xl ml-2">🌱</div>
+      <span class="title font-semibold tracking-wide ">Serene</span>
     </div>
 
     <!-- desktop links -->
@@ -152,7 +162,7 @@ tailwind.config = {
 </section>
 
 <!-- AFFIRMATIONS -->
-<section id="affirm" class="mx-auto max-w-6xl px-4 mt-8 grid md:grid-cols-3 gap-4 mb-14">
+<section id="affirm" class="mx-auto max-w-6xl px-4 mt-8 grid md:grid-cols-3 gap-4 mb-20">
   <div class="md:col-span-2 glass rounded-2xl p-5">
     <div id="tabs" class="flex flex-wrap gap-2"></div>
     <blockquote id="affirmText" class="title text-2xl md:text-3xl leading-snug mt-4"></blockquote>
@@ -168,22 +178,20 @@ tailwind.config = {
   </div>
 </section>
 
-<footer class="text-center text-white/60 pb-8">©️ 2025 Serene — exceptional demo</footer>
+<footer class="text-center text-white/60 pb-16">©️ 2025 Serene — exceptional demo</footer>
 
+<!-- ======= APP SCRIPT (kept combined) ======= -->
 <script>
 /* ---------- PWA install handling ---------- */
-// Register SW on load so it controls this page
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js', { scope: './' });
   });
 }
-
 let deferredPrompt=null;
 const installBtn=document.getElementById('install');
 const installBtnM=document.getElementById('installM');
 [installBtn, installBtnM].forEach(b=>b && (b.disabled=true));
-
 window.addEventListener('beforeinstallprompt', (e)=>{
   e.preventDefault();
   deferredPrompt=e;
@@ -192,7 +200,6 @@ window.addEventListener('beforeinstallprompt', (e)=>{
     b.disabled=false; b.classList.remove('opacity-60','cursor-not-allowed');
   });
 });
-
 [installBtn, installBtnM].forEach(b=>b && b.addEventListener('click', async ()=>{
   if(!deferredPrompt) return toast('Install not available yet');
   deferredPrompt.prompt();
@@ -200,12 +207,7 @@ window.addEventListener('beforeinstallprompt', (e)=>{
   deferredPrompt=null;
   [installBtn, installBtnM].forEach(x=>{ if(!x) return; x.disabled=true; x.classList.add('opacity-60','cursor-not-allowed'); });
 }));
-
-// When app finishes installing (Chrome/Edge)
-window.addEventListener('appinstalled', () => {
-  [installBtn, installBtnM].forEach(x=>{ if(!x) return; x.disabled=true; x.classList.add('opacity-60','cursor-not-allowed'); });
-  toast('Installed 🎉');
-});
+window.addEventListener('appinstalled', ()=>{ toast('Installed 🎉'); });
 
 /* ---------- Mobile menu ---------- */
 const menuBtn = document.getElementById('menuBtn');
@@ -261,7 +263,6 @@ const note=document.getElementById('note'), actsWrap=document.getElementById('ac
       row=document.getElementById('moodRow'), todayState=document.getElementById('todayState'),
       notePreview=document.getElementById('notePreview');
 
-// mood buttons
 MOODS.forEach(m=>{
   const b=document.createElement('button');
   b.className='emoji-btn w-12 h-12 rounded-2xl border border-white/20 bg-white/10 grid place-items-center text-2xl';
@@ -271,7 +272,6 @@ MOODS.forEach(m=>{
     toast(`Selected ${m.label} ${m.emoji}`); };
   row.appendChild(b);
 });
-// activities
 ACTS.forEach(a=>{
   const b=document.createElement('button');
   b.className='px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-sm';
@@ -280,7 +280,7 @@ ACTS.forEach(a=>{
     todayState.textContent=added?`Added ${a}`:`Removed ${a}`; toast(added?`Added ${a}`:`Removed ${a}`); };
   actsWrap.appendChild(b);
 });
-// preload
+// preload (today)
 (()=>{ const list=get(LS_KEY); const t=list.find(x=>x.date===dayKey());
   if(t){ chosen=MOODS.find(m=>m.emoji===t.emoji)||MOODS[2]; acts=new Set(t.activities||[]); todayState.textContent='Logged';
     notePreview.textContent=t.note?`Saved note: ${t.note}`:''; }
@@ -318,7 +318,6 @@ Object.keys(AFFIRM).forEach(cat=>{
 });
 function renderAff(){ const arr=AFFIRM[currentCat]||[]; currentText=arr[Math.floor(Math.random()*arr.length)]||'Breathe. You are okay.'; aff.textContent='“'+currentText+'”'; gsap.fromTo(aff,{y:8,opacity:0},{y:0,opacity:1,duration:.35}); }
 document.getElementById('newAff').onclick=renderAff;
-
 // Copy → Copied
 const copyBtn=document.getElementById('copyAff');
 copyBtn.onclick=async()=>{ try{
@@ -326,9 +325,7 @@ copyBtn.onclick=async()=>{ try{
   copyBtn.textContent='Copied ✅'; copyBtn.disabled=true;
   setTimeout(()=>{ copyBtn.textContent='Copy'; copyBtn.disabled=false; },2000);
 } catch{ toast('Failed to copy'); } };
-
 document.getElementById('favAff').onclick=()=>{ const favs=get(LS_FAV); if(!favs.includes(currentText)){ favs.push(currentText); set(LS_FAV,favs); renderFavs(); toast('Saved to favorites'); } };
-
 // Favorites render + delete
 function renderFavs(){
   const favs=get(LS_FAV);
@@ -367,13 +364,8 @@ function render(){
       plugins: { legend: { display: false } }
     }
   });
-  if ('serviceWorker' in navigator) {
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('./sw.js', { scope: './' });
-  });
-}
 
-  // streak + top activities
+  // streak + insights
   const sorted=[...list].sort((a,b)=>a.date.localeCompare(b.date));
   let s=0,d=new Date(); for(;;){ const key=d.toISOString().slice(0,10); if(sorted.find(x=>x.date===key)){ s++; d.setDate(d.getDate()-1);} else break; }
   document.getElementById('streak').textContent=String(s);
@@ -391,6 +383,184 @@ window.addEventListener('load', ()=>{
   gsap.from('header .title',{y:10,opacity:0,duration:.5,delay:.1});
   gsap.from('header .glass',{y:10,opacity:0,duration:.5,delay:.15});
 });
+
+/* =========================
+   FRONTEND CHAT (no backend)
+   ========================= */
+const CHAT_KEY='sereneX.chat';
+function getToday(){
+  const list = (JSON.parse(localStorage.getItem(LS_KEY)||'[]'));
+  const key = dayKey();
+  return list.find(x=>x.date===key) || null;
+}
+function saveChat(msgs){ localStorage.setItem(CHAT_KEY, JSON.stringify(msgs)); }
+function loadChat(){ try{ return JSON.parse(localStorage.getItem(CHAT_KEY)||'[]'); }catch{return[]} }
+function escapeHtml(s){ return s.replace(/[&<>"]/g, c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])) }
+function moodLabelFromEmoji(e){
+  const map={'😢':'Sad','😕':'Low','😐':'Neutral','🙂':'Good','😄':'Great','😍':'Love','😴':'Tired','✨':'Spark'};
+  return map[e]||'';
+}
+
+/* Create chat DOM (fab + panel) */
+const chatFab = document.createElement('div');
+chatFab.id='chatFab';
+chatFab.className='fixed bottom-4 right-4 z-50 w-12 h-12 rounded-full grid place-items-center bg-mint text-navy font-bold shadow-lg cursor-pointer select-none';
+chatFab.textContent='💬';
+document.body.appendChild(chatFab);
+
+const panel = document.createElement('div');
+panel.id='chatPanel';
+panel.className='hidden fixed bottom-20 right-4 z-50 w-[min(92vw,420px)] max-h-[70vh] glass rounded-2xl overflow-hidden border border-white/20 backdrop-blur';
+panel.innerHTML=`
+  <div class="px-4 py-3 flex items-center justify-between bg-white/10 border-b border-white/10">
+    <div class="title">Serene Chat</div>
+    <button id="chatClose" class="px-2 py-1 rounded border border-white/20 bg-white/10 hover:bg-white/15">✕</button>
+  </div>
+  <div id="chatScroll" class="p-3 space-y-2 overflow-auto" style="max-height:52vh"></div>
+  <div class="p-3 border-t border-white/10 bg-white/5">
+    <div class="flex gap-2">
+      <input id="chatInput" class="flex-1 rounded-xl border border-white/20 bg-white/10 text-white p-3" placeholder="Tell me about your day… (Enter to send)">
+      <button id="chatMic" class="px-3 rounded-xl border border-white/20 bg-white/10 hover:bg-white/15" title="Voice">🎤</button>
+      <button id="chatSend" class="px-4 rounded-xl bg-mint text-navy font-semibold">Send</button>
+    </div>
+    <div id="chatQuick" class="mt-2 flex flex-wrap gap-2 text-sm">
+      <button class="px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15">How can I feel better?</button>
+      <button class="px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15">Help me plan a tiny win</button>
+      <button class="px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15">Reflect on today</button>
+    </div>
+  </div>`;
+document.body.appendChild(panel);
+
+const chatClose = panel.querySelector('#chatClose');
+const chatScroll = panel.querySelector('#chatScroll');
+const chatInput = panel.querySelector('#chatInput');
+const chatSend = panel.querySelector('#chatSend');
+const chatQuick = panel.querySelector('#chatQuick');
+const chatMic = panel.querySelector('#chatMic');
+
+let chatMsgs = loadChat();
+renderChat();
+
+function renderChat(){
+  chatScroll.innerHTML = chatMsgs.map(m => {
+    const me = m.role==='user';
+    return `
+      <div class="chat-msg ${me?'chat-me':''}">
+        <div class="chat-bubble ${me?'chat-b-me':'chat-b-bot'}">${escapeHtml(m.text)}</div>
+      </div>`;
+  }).join('');
+  chatScroll.scrollTop = chatScroll.scrollHeight;
+}
+chatFab.onclick = ()=>{ panel.classList.toggle('hidden'); if(!panel.classList.contains('hidden')) setTimeout(()=>chatInput.focus(),50); };
+chatClose.onclick = ()=> panel.classList.add('hidden');
+
+chatSend.onclick = sendMsg;
+chatInput.addEventListener('keydown', (e)=>{ if(e.key==='Enter' && !e.shiftKey){ e.preventDefault(); sendMsg(); }});
+chatQuick.addEventListener('click', e=>{
+  const b=e.target.closest('button'); if(!b) return;
+  chatInput.value = b.textContent; sendMsg();
+});
+
+/* Voice dictation (if supported) */
+let rec=null, listening=false;
+if('webkitSpeechRecognition' in window || 'SpeechRecognition' in window){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  rec = new SR(); rec.lang='en-US'; rec.continuous=false; rec.interimResults=false;
+  rec.onresult = (e)=>{ chatInput.value = (e.results[0] && e.results[0][0].transcript)||''; sendMsg(); };
+  rec.onend = ()=>{ listening=false; chatMic.textContent='🎤'; };
+}
+chatMic.onclick = ()=>{
+  if(!rec){ toast('Voice not supported in this browser'); return; }
+  if(listening){ rec.stop(); return; }
+  listening=true; chatMic.textContent='⏺️'; rec.start();
+};
+
+function sendMsg(){
+  const text = chatInput.value.trim();
+  if(!text) return;
+  chatMsgs.push({role:'user', text, at:Date.now()});
+  saveChat(chatMsgs); chatInput.value=''; renderChat();
+  setTimeout(()=> botRespond(text), 50);
+}
+
+function botRespond(userText){
+  const t = (getToday() || {});
+  const mood = t.emoji ? `${t.emoji} ${moodLabelFromEmoji(t.emoji)}` : null;
+  const acts = (t.activities||[]).join(', ');
+  const note = (t.note||'').trim();
+
+  const txt = userText.toLowerCase();
+  const isAskPlan = /plan|tiny win|next step|what should i do/.test(txt);
+  const isReflect = /reflect|today|how did|feel/.test(txt);
+  const isBetter = /better|improve|cope|help/.test(txt);
+  const isSleep = /sleep|tired|rest/.test(txt);
+  const isFitness = /workout|exercise|fitness|gym/.test(txt);
+  const isGrat = /grateful|gratitude|thanks|appreciate/.test(txt);
+
+  let reply='';
+  if(!t.emoji){
+    reply += `I’m here. If you tap a mood above and save, I’ll tailor ideas to today.\n\n`;
+  } else {
+    reply += `Today you logged **${mood}**${acts?` with **${acts}**`:''}.${note?` Note: _${note}_.`:''}\n\n`;
+  }
+
+  if(isAskPlan){
+    reply += tinyWinSuggestion(t);
+  } else if(isReflect){
+    reply += reflectionPrompt(t);
+  } else if(isBetter || isSleep || isFitness || isGrat){
+    const tips=[];
+    if(isSleep || /😴/.test(userText) || (mood && mood.includes('Tired'))) tips.push('Try a 10–20 minute nap or a short walk; dim screens before bed tonight.');
+    if(isFitness || (acts && /fitness/i.test(acts))) tips.push('A 7-minute bodyweight circuit or a 10-minute stretch can reset your energy.');
+    if(isGrat) tips.push('Write 3 small things that didn’t suck today. Tiny counts.');
+    if(isBetter) tips.push('Box breathing: 4s in • 4s hold • 4s out • 4s hold (x4).');
+    reply += tips.map(t=>`• ${t}`).join('\n');
+  } else {
+    reply += generalResponse(t, userText);
+  }
+  reply += `\n\nSay “Help me plan a tiny win” or “Reflect on today”.`;
+
+  chatMsgs.push({role:'assistant', text: reply, at: Date.now()});
+  saveChat(chatMsgs); renderChat();
+}
+
+function reflectionPrompt(t){
+  const qs=[
+    'What gave you even 1% relief?',
+    'Who/what pulled your energy most?',
+    'What would make tomorrow 5% easier?'
+  ];
+  const pick = qs[Math.floor(Math.random()*qs.length)];
+  let s = `Let’s reflect for 60 seconds.\n— ${pick}`;
+  if(t.activities && t.activities.length) s += `\nI noticed ${t.activities.join(', ')}—how did those affect your mood?`;
+  return s;
+}
+function tinyWinSuggestion(t){
+  const library = {
+    Work:['Write the subject line only','List the first 3 bullets','Send a 2-sentence update'],
+    Study:['Summarize a paragraph','Review flashcards for 5 minutes','Label 3 key ideas'],
+    Family:['Send a kind check-in','Plan a 20-min screen-free chat','Write a thank-you'],
+    Fitness:['2×10 squats + 30s plank','10-minute walk','5-minute stretch'],
+    Social:['Reply to one message','Share a meme with a friend','Plan a coffee'],
+    Rest:['Sit quietly for 2 minutes','Make your bed','Drink a glass of water'],
+    Outdoor:['Step outside for 5 minutes','Notice 3 green things','Open the window'],
+    Creative:['Doodle for 3 minutes','Hum a melody','Take one photo']
+  };
+  const acts = t.activities||[];
+  const suggestions = (acts.length?acts:['Rest','Outdoor','Work'])
+    .flatMap(a=>library[a]||[])
+    .slice(0,6);
+  if(!suggestions.length) return 'Pick any 5-minute task you can finish even when tired. Then tell me how it went.';
+  const pick = suggestions[Math.floor(Math.random()*suggestions.length)];
+  return `Here’s a tiny win to try next: **${pick}**. Set a 5-minute timer, do just that, then come back.`;
+}
+function generalResponse(t, userText){
+  const neg = /(stressed|sad|down|overwhelmed|anxious|angry|lonely)/i.test(userText);
+  const pos = /(happy|great|grateful|excited|proud)/i.test(userText);
+  if(neg) return 'Thanks for telling me. Your feelings make sense. Try one micro-action: sip water, step outside, or breathe box-style for 60s.';
+  if(pos) return 'Love that! Lock it in: write one sentence about why it felt good, then plan a repeat.';
+  return 'Got it. Tell me what felt heavy or what helped even a little—either one gives us a next step.';
+}
 </script>
 </body>
 </html>
