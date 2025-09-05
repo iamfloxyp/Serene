@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Serene — Exceptional Mood & Affirmations</title>
+
+<link rel="icon" type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64'%3E%3Crect width='64' height='64' rx='12' fill='%237ad9c4'/%3E%3Ctext x='50%25' y='56%25' font-size='38' text-anchor='middle'%3E%F0%9F%8C%B1%3C/text%3E%3C/svg%3E">
+<link rel="manifest" href="manifest.v2.webmanifest?v=2">
+<meta name="theme-color" content="#0b1220" />
+
+<!-- Tailwind -->
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = {
+  theme: {
+    extend: {
+      colors: { navy:'#0b1220', mint:'#7ad9c4', gold:'#d4af37' },
+      dropShadow: { glow:'0 8px 22px rgba(122,217,196,.45)' }
+    }
+  }
+}
+</script>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+
+<!-- Chart.js + GSAP (load before our script) -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+
+<style>
+  :root { --aurora:
+    radial-gradient(60% 60% at 10% 10%, rgba(122,217,196,.35) 0%, transparent 60%),
+    radial-gradient(50% 50% at 80% 20%, rgba(96,165,250,.35) 0%, transparent 60%),
+    radial-gradient(40% 40% at 20% 80%, rgba(244,114,182,.35) 0%, transparent 60%);
+  }
+  html,body { height:100% }
+  body {
+    font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    background:
+      linear-gradient(135deg, #0b1220 0%, #0d2332 50%, #082f43 100%),
+      var(--aurora);
+    background-blend-mode: screen, normal;
+  }
+  .title { font-family: Poppins, Inter, sans-serif }
+  .glass { background: linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.06));
+           border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(12px) }
+  .glass-strong { background: linear-gradient(180deg, rgba(255,255,255,.16), rgba(255,255,255,.08)) }
+  .ring-aurora { box-shadow: 0 0 0 3px rgba(122,217,196,.55) inset, 0 10px 24px rgba(0,0,0,.35) }
+  .emoji-btn { transition: transform .12s ease, filter .12s ease }
+  .emoji-btn:hover { transform: translateY(-2px); filter: drop-shadow(0 6px 10px rgba(0,0,0,.25)) }
+  .chip { background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18) }
+  .grid-cards { display:grid; grid-template-columns: 1.15fr .85fr; gap:18px }
+  @media (max-width: 900px){ .grid-cards{ grid-template-columns: 1fr } }
+</style>
+</head>
+<body class="min-h-screen text-white/90">
+
+<!-- NAV (sticky + mobile menu) -->
+<nav class="sticky top-0 z-40 mx-auto max-w-6xl px-4 pt-4">
+  <div class="glass rounded-2xl px-4 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-mint to-teal-500 grid place-items-center drop-shadow-glow">🌱</div>
+      <span class="title font-semibold tracking-wide">Serene</span>
+    </div>
+
+    <!-- desktop links -->
+    <div class="hidden sm:flex items-center gap-5 text-white/85">
+      <a href="#log" class="hover:text-white">Log</a>
+      <a href="#insights" class="hover:text-white">Insights</a>
+      <a href="#affirm" class="hover:text-white">Affirmations</a>
+      <button id="install" class="px-4 py-2 rounded-xl bg-mint text-navy font-semibold opacity-60 cursor-not-allowed">Install</button>
+    </div>
+
+    <!-- mobile burger -->
+    <button id="menuBtn" class="sm:hidden inline-flex items-center gap-2 px-3 py-2 rounded-lg border border-white/20 bg-white/10">
+      <span class="i">☰</span>
+    </button>
+  </div>
+
+  <!-- mobile menu panel -->
+  <div id="mobileMenu" class="hidden sm:hidden mt-2">
+    <div class="glass rounded-2xl px-4 py-3 flex flex-col gap-3 text-white/90">
+      <a href="#log" class="hover:text-white mobile-link">Log</a>
+      <a href="#insights" class="hover:text-white mobile-link">Insights</a>
+      <a href="#affirm" class="hover:text-white mobile-link">Affirmations</a>
+      <button id="installM" class="px-3 py-2 rounded-xl bg-mint text-navy font-semibold opacity-60 cursor-not-allowed">Install</button>
+    </div>
+  </div>
+</nav>
+
+<!-- HERO + TODAY -->
+<header class="mx-auto max-w-6xl px-4 mt-6 grid-cards items-start" id="log">
+  <div>
+    <h1 class="title text-4xl md:text-5xl leading-tight text-white drop-shadow-sm">
+      Track your mood in <span class="text-mint">two taps</span>.<br/>
+      Grow with tiny wins.
+    </h1>
+    <p class="mt-3 text-white/75 max-w-xl">A premium mood tracker with daily affirmations, animated visuals, and one-tap sharing. Beautiful on web and mobile.</p>
+    <div class="mt-5 flex flex-wrap gap-2">
+      <span class="chip px-3 py-1 rounded-full text-sm">✨ No account</span>
+      <span class="chip px-3 py-1 rounded-full text-sm">🌈 Animated charts</span>
+      <span class="chip px-3 py-1 rounded-full text-sm">🧠 Affirmations</span>
+      <span class="chip px-3 py-1 rounded-full text-sm">💬 Share</span>
+    </div>
+  </div>
+
+  <div class="glass glass-strong rounded-2xl p-5">
+    <div class="flex items-center justify-between">
+      <h3 class="title text-lg">Today</h3>
+      <span id="todayState" class="text-xs text-white/70"></span>
+    </div>
+    <div id="moodRow" class="mt-2 flex flex-wrap gap-2"></div>
+    <div id="acts" class="mt-2 flex flex-wrap gap-2"></div>
+    <textarea id="note" class="mt-3 w-full rounded-xl border border-white/20 bg-white/10 text-white placeholder-white/60 p-3 focus:outline-none" rows="3" placeholder="Add a tiny note (optional)…"></textarea>
+
+    <!-- quick emoji insert -->
+    <div class="mt-2 flex flex-wrap gap-1 text-xl" id="noteEmojis">
+      <button class="emoji-btn px-2 py-1 rounded" data-e="😊">😊</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="✨">✨</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="🔥">🔥</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="💪">💪</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="💖">💖</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="😌">😌</button>
+      <button class="emoji-btn px-2 py-1 rounded" data-e="🙌">🙌</button>
+    </div>
+
+    <div class="mt-3 flex flex-wrap gap-2">
+      <button id="save" class="px-4 py-2 rounded-xl bg-mint text-navy font-semibold hover:opacity-90">Save Mood</button>
+      <button id="share" class="px-4 py-2 rounded-xl bg-white/10 border border-white/20 hover:bg-white/15">Share today</button>
+    </div>
+    <p id="notePreview" class="mt-2 text-white/70 text-sm"></p>
+  </div>
+</header>
+
+<!-- INSIGHTS -->
+<section id="insights" class="mx-auto max-w-6xl px-4 mt-8 grid md:grid-cols-2 gap-4">
+  <div class="glass rounded-2xl p-5">
+    <h3 class="title text-lg mb-2">Your week</h3>
+    <div class="h-48"><canvas id="chart"></canvas></div>
+  </div>
+  <div class="glass rounded-2xl p-5">
+    <h3 class="title text-lg">Streak</h3>
+    <p class="text-4xl mt-1"><span id="streak">0</span> days 🔥</p>
+    <p id="insight" class="text-white/70 mt-2 text-sm">Log a few days to see insights.</p>
+    <div id="topActs" class="mt-2 text-white/80 text-sm"></div>
+  </div>
+</section>
+
+<!-- AFFIRMATIONS -->
+<section id="affirm" class="mx-auto max-w-6xl px-4 mt-8 grid md:grid-cols-3 gap-4 mb-14">
+  <div class="md:col-span-2 glass rounded-2xl p-5">
+    <div id="tabs" class="flex flex-wrap gap-2"></div>
+    <blockquote id="affirmText" class="title text-2xl md:text-3xl leading-snug mt-4"></blockquote>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <button id="newAff" class="px-4 py-2 rounded-xl bg-white/10 border border-white/20 hover:bg-white/15">New</button>
+      <button id="favAff" class="px-4 py-2 rounded-xl bg-white/10 border border-white/20 hover:bg-white/15">Save to Favorites</button>
+      <button id="copyAff" class="px-4 py-2 rounded-xl bg-mint text-navy font-semibold hover:opacity-90">Copy</button>
+    </div>
+  </div>
+  <div class="glass rounded-2xl p-5">
+    <h3 class="title text-lg mb-2">Favorites</h3>
+    <ul id="favList" class="space-y-2 text-white/90"></ul>
+  </div>
+</section>
+
+<footer class="text-center text-white/60 pb-8">©️ 2025 Serene — exceptional demo</footer>
+
+<script>
+/* ---------- PWA install handling ---------- */
+// Register SW on load so it controls this page
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' });
+  });
+}
+
+let deferredPrompt=null;
+const installBtn=document.getElementById('install');
+const installBtnM=document.getElementById('installM');
+[installBtn, installBtnM].forEach(b=>b && (b.disabled=true));
+
+window.addEventListener('beforeinstallprompt', (e)=>{
+  e.preventDefault();
+  deferredPrompt=e;
+  [installBtn, installBtnM].forEach(b=>{
+    if(!b) return;
+    b.disabled=false; b.classList.remove('opacity-60','cursor-not-allowed');
+  });
+});
+
+[installBtn, installBtnM].forEach(b=>b && b.addEventListener('click', async ()=>{
+  if(!deferredPrompt) return toast('Install not available yet');
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt=null;
+  [installBtn, installBtnM].forEach(x=>{ if(!x) return; x.disabled=true; x.classList.add('opacity-60','cursor-not-allowed'); });
+}));
+
+// When app finishes installing (Chrome/Edge)
+window.addEventListener('appinstalled', () => {
+  [installBtn, installBtnM].forEach(x=>{ if(!x) return; x.disabled=true; x.classList.add('opacity-60','cursor-not-allowed'); });
+  toast('Installed 🎉');
+});
+
+/* ---------- Mobile menu ---------- */
+const menuBtn = document.getElementById('menuBtn');
+const mobileMenu = document.getElementById('mobileMenu');
+menuBtn.addEventListener('click', ()=>{
+  mobileMenu.classList.toggle('hidden');
+  gsap.fromTo(mobileMenu, {y:-8, opacity:0}, {y:0, opacity:1, duration:.2});
+});
+mobileMenu.addEventListener('click', (e)=>{
+  if(e.target.closest('.mobile-link')) mobileMenu.classList.add('hidden');
+});
+
+/* ---------- Helpers ---------- */
+const LS_KEY='sereneX.moods', LS_FAV='sereneX.favs';
+const get=k=>{ try{return JSON.parse(localStorage.getItem(k)||'[]')}catch{return[]} };
+const set=(k,v)=>localStorage.setItem(k,JSON.stringify(v));
+const dayKey=(d=new Date())=>d.toISOString().slice(0,10);
+function toast(msg){
+  let t=document.getElementById('toast');
+  if(!t){
+    t=document.createElement('div');
+    t.id='toast';
+    t.className='fixed bottom-4 right-4 z-50 px-3 py-2 rounded-lg bg-white/15 border border-white/25 backdrop-blur text-sm';
+    document.body.appendChild(t);
+  }
+  t.textContent=msg;
+  gsap.killTweensOf(t);
+  gsap.set(t,{autoAlpha:1,y:0});
+  gsap.fromTo(t,{y:8,autoAlpha:0},{y:0,autoAlpha:1,duration:.18,ease:'power2.out'});
+  gsap.to(t,{autoAlpha:0,duration:.25,delay:1.6});
+}
+
+/* ---------- Data ---------- */
+const MOODS=[{emoji:'😢',score:1,color:'#6b7280',label:'Sad'},
+  {emoji:'😕',score:2,color:'#fb7185',label:'Low'},
+  {emoji:'😐',score:3,color:'#fbbf24',label:'Neutral'},
+  {emoji:'🙂',score:4,color:'#60a5fa',label:'Good'},
+  {emoji:'😄',score:5,color:'#34d399',label:'Great'},
+  {emoji:'😍',score:5,color:'#f472b6',label:'Love'},
+  {emoji:'😴',score:3,color:'#a78bfa',label:'Tired'},
+  {emoji:'✨',score:4,color:'#22d3ee',label:'Spark'}];
+const ACTS=['Work','Study','Family','Fitness','Social','Rest','Outdoor','Creative'];
+const AFFIRM={Calm:["I breathe in calm; I breathe out tension.","Peace begins with my next breath.","I am grounded, present, okay."],
+  Confidence:["I’ve done hard things before—I can again.","Progress over perfection, always.","My voice matters."],
+  Gratitude:["Something good is here, and I notice it.","Small wins are still wins.","Today is an opportunity."],
+  Focus:["One small step, then the next.","What I focus on grows.","I choose clarity over noise."],
+  "Self-Love":["I’m worthy of patience and care.","Rest is productive for me.","I’m becoming someone I’m proud of."],
+  Uplift:["Light is finding me.","I can create a better moment.","I’m allowed to start again."]};
+
+/* ---------- UI build ---------- */
+let chosen=null, acts=new Set();
+const note=document.getElementById('note'), actsWrap=document.getElementById('acts'),
+      row=document.getElementById('moodRow'), todayState=document.getElementById('todayState'),
+      notePreview=document.getElementById('notePreview');
+
+// mood buttons
+MOODS.forEach(m=>{
+  const b=document.createElement('button');
+  b.className='emoji-btn w-12 h-12 rounded-2xl border border-white/20 bg-white/10 grid place-items-center text-2xl';
+  b.textContent=m.emoji; b.title=m.label;
+  b.onclick=()=>{ [...row.children].forEach(x=>x.classList.remove('ring-aurora'));
+    b.classList.add('ring-aurora'); chosen=m; todayState.textContent=`Mood: ${m.label} ${m.emoji}`;
+    toast(`Selected ${m.label} ${m.emoji}`); };
+  row.appendChild(b);
+});
+// activities
+ACTS.forEach(a=>{
+  const b=document.createElement('button');
+  b.className='px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-sm';
+  b.textContent=a;
+  b.onclick=()=>{ const added=!acts.has(a); if(added){acts.add(a); b.classList.add('bg-white/20');} else{acts.delete(a); b.classList.remove('bg-white/20');}
+    todayState.textContent=added?`Added ${a}`:`Removed ${a}`; toast(added?`Added ${a}`:`Removed ${a}`); };
+  actsWrap.appendChild(b);
+});
+// preload
+(()=>{ const list=get(LS_KEY); const t=list.find(x=>x.date===dayKey());
+  if(t){ chosen=MOODS.find(m=>m.emoji===t.emoji)||MOODS[2]; acts=new Set(t.activities||[]); todayState.textContent='Logged';
+    notePreview.textContent=t.note?`Saved note: ${t.note}`:''; }
+  else{ todayState.textContent='Not logged'; notePreview.textContent=''; }
+})();
+
+/* ---------- Save ---------- */
+document.getElementById('save').onclick=()=>{
+  if(!chosen) return alert('Pick a mood first 😊');
+  const entry={date:dayKey(),emoji:chosen.emoji,score:chosen.score,color:chosen.color,activities:[...acts],note:note.value.trim()};
+  const list=get(LS_KEY); const i=list.findIndex(x=>x.date===entry.date); if(i>=0) list[i]=entry; else list.push(entry); set(LS_KEY,list);
+  todayState.textContent='Saved'; notePreview.textContent=entry.note?`Saved note: ${entry.note}`:'';
+  gsap.fromTo('#save',{scale:.96},{scale:1,duration:.2}); toast('Saved today’s mood');
+  note.value=''; acts.clear(); [...actsWrap.children].forEach(b=>b.classList.remove('bg-white/20')); [...row.children].forEach(x=>x.classList.remove('ring-aurora')); chosen=null;
+  render();
+};
+
+/* ---------- Share ---------- */
+document.getElementById('share').onclick=async()=>{ const list=get(LS_KEY); const t=list.find(x=>x.date===dayKey()); if(!t)return alert('Save today first');
+  const txt=`My mood today ${t.emoji}: ${t.note||''}`.trim(); const url=location.href;
+  try{ if(navigator.share){ await navigator.share({title:"Today’s Mood",text:txt,url}); } else{ await navigator.clipboard.writeText(`${txt} ${url}`); toast('Link copied'); } }catch{} };
+
+/* note emoji insert */
+document.getElementById('noteEmojis').addEventListener('click',e=>{ const b=e.target.closest('button[data-e]'); if(!b)return; note.value+=b.dataset.e; note.focus(); });
+
+/* ---------- Affirmations ---------- */
+let currentCat='Confidence', currentText='';
+const tabs=document.getElementById('tabs'), aff=document.getElementById('affirmText'), favList=document.getElementById('favList');
+Object.keys(AFFIRM).forEach(cat=>{
+  const b=document.createElement('button');
+  b.className='px-3 py-1 rounded-full border border-white/20 bg-white/10 hover:bg-white/15 text-sm';
+  b.textContent=cat; if(cat===currentCat) b.classList.add('bg-white/20');
+  b.onclick=()=>{ currentCat=cat; renderAff(); [...tabs.children].forEach(x=>x.classList.remove('bg-white/20')); b.classList.add('bg-white/20'); };
+  tabs.appendChild(b);
+});
+function renderAff(){ const arr=AFFIRM[currentCat]||[]; currentText=arr[Math.floor(Math.random()*arr.length)]||'Breathe. You are okay.'; aff.textContent='“'+currentText+'”'; gsap.fromTo(aff,{y:8,opacity:0},{y:0,opacity:1,duration:.35}); }
+document.getElementById('newAff').onclick=renderAff;
+
+// Copy → Copied
+const copyBtn=document.getElementById('copyAff');
+copyBtn.onclick=async()=>{ try{
+  await navigator.clipboard.writeText(currentText);
+  copyBtn.textContent='Copied ✅'; copyBtn.disabled=true;
+  setTimeout(()=>{ copyBtn.textContent='Copy'; copyBtn.disabled=false; },2000);
+} catch{ toast('Failed to copy'); } };
+
+document.getElementById('favAff').onclick=()=>{ const favs=get(LS_FAV); if(!favs.includes(currentText)){ favs.push(currentText); set(LS_FAV,favs); renderFavs(); toast('Saved to favorites'); } };
+
+// Favorites render + delete
+function renderFavs(){
+  const favs=get(LS_FAV);
+  favList.innerHTML = favs.map((t,idx)=>`
+    <li class="px-3 py-2 rounded-xl border border-white/15 bg-white/5 flex items-start justify-between gap-3">
+      <span class="flex-1">${t}</span>
+      <button class="delete px-2 py-1 text-xs rounded border border-white/25 bg-white/10 hover:bg-white/15" data-idx="${idx}">Delete</button>
+    </li>`).join('');
+}
+favList.addEventListener('click',(e)=>{
+  const btn=e.target.closest('.delete'); if(!btn) return;
+  const favs=get(LS_FAV); const i=Number(btn.dataset.idx); favs.splice(i,1); set(LS_FAV,favs); renderFavs(); toast('Removed from favorites');
+});
+
+/* ---------- Charts + Insights ---------- */
+let chart;
+function render(){
+  const list=get(LS_KEY);
+  const days=[...Array(7)].map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-(6-i)); return d; });
+  const labels=days.map(d=>d.toLocaleDateString(undefined,{weekday:'short'}));
+  const data=days.map(d=>{ const it=list.find(x=>x.date===d.toISOString().slice(0,10)); return it?it.score:null; });
+  const colors=data.map(s=>s?({1:'#6b7280',2:'#fb7185',3:'#fbbf24',4:'#60a5fa',5:'#34d399'})[s]:'#374151');
+
+  const ctx=document.getElementById('chart').getContext('2d');
+  if(chart) chart.destroy();
+  chart=new Chart(ctx, {
+    type: 'bar',
+    data: { labels, datasets: [{ data, backgroundColor: colors, borderRadius: 10 }] },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      animation: { duration: 600, easing: 'easeOutQuart' },
+      scales: {
+        y: { suggestedMin: 1, suggestedMax: 5, ticks: { stepSize: 1, color: '#cbd5e1' } },
+        x: { ticks: { color: '#cbd5e1' } }
+      },
+      plugins: { legend: { display: false } }
+    }
+  });
+  if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { scope: './' });
+  });
+}
+
+  // streak + top activities
+  const sorted=[...list].sort((a,b)=>a.date.localeCompare(b.date));
+  let s=0,d=new Date(); for(;;){ const key=d.toISOString().slice(0,10); if(sorted.find(x=>x.date===key)){ s++; d.setDate(d.getDate()-1);} else break; }
+  document.getElementById('streak').textContent=String(s);
+  const avg = sorted.length ? (sorted.slice(-7).reduce((sum,x)=>sum+x.score,0)/Math.min(7,sorted.length)).toFixed(1) : '—';
+  document.getElementById('insight').textContent = sorted.length ? `7-day average: ${avg}` : 'Log a few days to see insights.';
+  const map={}; sorted.forEach(x=>(x.activities||[]).forEach(a=>map[a]=(map[a]||0)+x.score));
+  const top=Object.entries(map).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([k])=>k).join(', ');
+  document.getElementById('topActs').textContent = top ? `Best days often include: ${top}` : '';
+}
+renderAff(); renderFavs(); render();
+
+/* ---------- Entry animations ---------- */
+window.addEventListener('load', ()=>{
+  gsap.from('nav .glass',{y:-18,opacity:0,duration:.5,ease:'power2.out'});
+  gsap.from('header .title',{y:10,opacity:0,duration:.5,delay:.1});
+  gsap.from('header .glass',{y:10,opacity:0,duration:.5,delay:.15});
+});
+</script>
+</body>
+</html>
